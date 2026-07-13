@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Frasco Hipnótico</title>
+<meta name="theme-color" content="#05070a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Frasco">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+<style>
+  :root{
+    --bg: #05070a;
+    --accent: #7CFFC4;
+    --text: #eaf6f0;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: radial-gradient(circle at 50% 20%, #0d1a17 0%, #05070a 60%, #020304 100%);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+  }
+  #app {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+    padding: 10px 0 16px;
+  }
+
+  /* ---------- MENU ---------- */
+  #menuScreen {
+    position: absolute;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 25%, #0d1a17 0%, #05070a 65%, #020304 100%);
+  }
+  #menuScreen.hidden { display: none; }
+  #menuPanel {
+    width: min(92vw, 380px);
+    max-height: 90vh;
+    overflow-y: auto;
+    overflow-x: hidden;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 18px;
+    padding: 22px 20px 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  input[type="text"] { width: 100%; min-width: 0; box-sizing: border-box; }
+  #menuTitle {
+    text-align: center;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+  }
+  #menuTitle span { color: var(--accent); }
+  .menu-label {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    opacity: 0.55;
+    margin-bottom: 8px;
+  }
+  #modeTabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .mode-tab { flex: 1 1 30%; min-width: 90px; }
+  .mode-tab {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px 6px;
+    border-radius: 12px;
+    cursor: pointer;
+    text-align: center;
+  }
+  .mode-tab.active {
+    border-color: var(--accent);
+    background: rgba(124,255,196,0.14);
+    color: var(--accent);
+  }
+  .settings-block.hidden { display: none; }
+  #themeGrid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .theme-card {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    padding: 10px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    color: var(--text);
+    font-size: 12px;
+  }
+  .theme-card .icons { font-size: 20px; }
+  .theme-card.active {
+    border-color: var(--accent);
+    background: rgba(124,255,196,0.12);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  #customThemeEditor {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    border-radius: 12px;
+    background: rgba(124,255,196,0.06);
+    border: 1px solid rgba(124,255,196,0.25);
+  }
+  #customThemeEditor.show { display: flex; }
+  #customEmojiGrid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    min-width: 0;
+  }
+  #customEmojiGrid > div { min-width: 0; }
+  #customEmojiGrid input {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: #fff;
+    border-radius: 8px;
+    padding: 8px 0;
+    font-size: 18px;
+    text-align: center;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  #customEmojiGrid .slot-label {
+    font-size: 9px;
+    text-align: center;
+    opacity: 0.5;
+    margin-top: -4px;
+  }
+  #customFinalTitle {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: #fff;
+    border-radius: 8px;
+    padding: 8px;
+    font-size: 13px;
+  }
+  .slider-row { display: flex; flex-direction: column; gap: 6px; }
+  .slider-row .value { font-size: 12px; color: var(--accent); font-weight: 600; }
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(255,255,255,0.15);
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 8px rgba(124,255,196,0.6);
+  }
+  #playBtn {
+    margin-top: 4px;
+    background: var(--accent);
+    color: #06120d;
+    border: none;
+    font-weight: 700;
+    font-size: 16px;
+    padding: 13px;
+    border-radius: 14px;
+    cursor: pointer;
+  }
+  #playBtn:active { opacity: 0.85; }
+
+  /* ---------- GAME ---------- */
+  #gameScreen.hidden { display: none; }
+  #topbar {
+    width: 100%;
+    max-width: 460px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 18px;
+  }
+  #score {
+    font-size: 15px;
+    letter-spacing: 0.5px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  #score span { color: var(--text); opacity: 0.6; font-weight: 400; }
+  #settingsBtn {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: var(--text);
+    font-size: 13px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    cursor: pointer;
+  }
+  #modeStatusRow {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+  #modeStatusRow.hidden { display: none; }
+  #canvasWrap { position: relative; margin-top: 4px; }
+  canvas { display: block; touch-action: none; }
+  #resetBtn {
+    margin-top: 14px;
+    background: none;
+    border: 1px solid rgba(255,255,255,0.2);
+    color: var(--text);
+    opacity: 0.7;
+    font-size: 13px;
+    padding: 8px 20px;
+    border-radius: 20px;
+    cursor: pointer;
+  }
+  #resetBtn:active { opacity: 1; background: rgba(255,255,255,0.08); }
+
+  #overlay, #modeOverlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: rgba(2,4,3,0.72);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+    border-radius: 8px;
+  }
+  #overlay.show, #modeOverlay.show { opacity: 1; pointer-events: auto; }
+  #overlayTitle, #modeOverlayTitle { font-size: 26px; font-weight: 700; color: #fff; text-shadow: 0 0 18px rgba(255,255,255,0.8); text-align: center; }
+  #modeOverlayIcon { font-size: 60px; }
+  #overlayScore { font-size: 15px; color: var(--accent); }
+  .overlay-btn {
+    background: var(--accent);
+    color: #06120d;
+    border: none;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 10px 22px;
+    border-radius: 20px;
+    cursor: pointer;
+  }
+  .overlay-btn.secondary {
+    background: none;
+    border: 1px solid rgba(255,255,255,0.4);
+    color: #fff;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ---------- MENU ---------- -->
+  <div id="menuScreen">
+    <div id="menuPanel">
+      <div id="menuTitle">🫧 Frasco <span>Hipnótico</span></div>
+
+      <div id="modeTabs">
+        <button class="mode-tab active" data-mode="merge">🫧 Fusión</button>
+        <button class="mode-tab" data-mode="contagio">🦠 Contagio</button>
+        <button class="mode-tab" data-mode="crecimiento">🌱 Crecimiento</button>
+      </div>
+
+      <!-- ---- MERGE SETTINGS ---- -->
+      <div id="mergeSettings" class="settings-block">
+        <div>
+          <div class="menu-label">Tema</div>
+          <div id="themeGrid"></div>
+        </div>
+
+        <div id="customThemeEditor">
+          <div class="menu-label" style="margin-bottom:0;">Tus 8 niveles (chico → grande)</div>
+          <div id="customEmojiGrid"></div>
+          <input type="text" id="customFinalTitle" placeholder="Mensaje al llegar al nivel final ✨">
+        </div>
+
+        <div class="slider-row">
+          <div class="menu-label">Gravedad <span class="value" id="gravityVal">0 (ingravidez)</span></div>
+          <input type="range" id="gravitySlider" min="0" max="2.5" step="0.05" value="0">
+        </div>
+
+        <div class="slider-row">
+          <div class="menu-label">Fuerza al aparecer <span class="value" id="forceVal">5</span></div>
+          <input type="range" id="forceSlider" min="1" max="15" step="0.5" value="5">
+        </div>
+
+        <div class="slider-row">
+          <div class="menu-label">Rebote <span class="value" id="bounceVal">0.35</span></div>
+          <input type="range" id="bounceSlider" min="0" max="1.5" step="0.05" value="0.35">
+        </div>
+
+        <div class="slider-row">
+          <div class="menu-label">Fricción <span class="value" id="frictionVal">0.02 (resbaloso)</span></div>
+          <input type="range" id="frictionSlider" min="0" max="0.6" step="0.01" value="0.02">
+        </div>
+
+        <div class="slider-row">
+          <div class="menu-label">Velocidad de aparición <span class="value" id="speedVal">0.8s</span></div>
+          <input type="range" id="speedSlider" min="150" max="2500" step="50" value="800">
+        </div>
+
+        <div class="slider-row">
+          <div class="menu-label">Tamaño de las piezas <span class="value" id="sizeVal">1.0x</span></div>
+          <input type="range" id="sizeSlider" min="0.5" max="2" step="0.05" value="1">
+        </div>
+      </div>
+
+      <!-- ---- CONTAGIO SETTINGS ---- -->
+      <div id="contagioSettings" class="settings-block hidden">
+        <div style="display:flex; gap:8px;">
+          <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:6px; padding:10px; border-radius:12px; background:rgba(255,110,90,0.06); border:1px solid rgba(255,110,90,0.2);">
+            <div class="menu-label" style="color:#ff8a70; margin-bottom:0;">🅰️ Tipo 1</div>
+            <input type="text" id="contagioAName" value="Taco" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.15); color:#fff; border-radius:8px; padding:8px; font-size:13px;">
+            <input type="text" id="contagioAEmoji" value="🌮" maxlength="4" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.15); color:#fff; border-radius:8px; padding:8px; font-size:18px; text-align:center;">
+          </div>
+          <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:6px; padding:10px; border-radius:12px; background:rgba(90,255,140,0.06); border:1px solid rgba(90,255,140,0.2);">
+            <div class="menu-label" style="color:#5aff8c; margin-bottom:0;">🅱️ Tipo 2</div>
+            <input type="text" id="contagioBName" value="Pizza" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.15); color:#fff; border-radius:8px; padding:8px; font-size:13px;">
+            <input type="text" id="contagioBEmoji" value="🍕" maxlength="4" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.15); color:#fff; border-radius:8px; padding:8px; font-size:18px; text-align:center;">
+          </div>
+        </div>
+        <div class="slider-row"><div class="menu-label">Cantidad de bolitas <span class="value" id="contagioCountVal">40</span></div><input type="range" id="contagioCount" min="10" max="80" step="2" value="40"></div>
+        <div class="slider-row"><div class="menu-label">Fuerza de contagio de 1 <span class="value" id="contagioStrengthVal">50%</span></div><input type="range" id="contagioStrength" min="0" max="100" step="5" value="50"></div>
+        <div class="slider-row"><div class="menu-label">Velocidad <span class="value" id="contagioSpdVal">4</span></div><input type="range" id="contagioSpdSlider" min="1" max="10" step="0.5" value="4"></div>
+      </div>
+
+      <!-- ---- CRECIMIENTO SETTINGS ---- -->
+      <div id="crecimientoSettings" class="settings-block hidden">
+        <div style="display:flex; gap:8px;">
+          <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:6px; padding:10px; border-radius:12px; background:rgba(255,110,90,0.06); border:1px solid rgba(255,110,90,0.2);">
+            <div class="menu-label" style="color:#ff8a70; margin-bottom:0;">🅰️ Comp. 1</div>
+            <input type="text" id="crecimientoAName" value="Perro" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.15); color:#fff; border-radius:8px; padding:8px; font-size:13px;">
+            <input type="text" id="crecimientoAEmoji" value="🐶" maxlength="4" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.15); color:#fff; border-radius:8px; padding:8px; font-size:18px; text-align:center;">
+          </div>
+          <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:6px; padding:10px; border-radius:12px; background:rgba(90,255,140,0.06); border:1px solid rgba(90,255,140,0.2);">
+            <div class="menu-label" style="color:#5aff8c; margin-bottom:0;">🅱️ Comp. 2</div>
+            <input type="text" id="crecimientoBName" value="Gato" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.15); color:#fff; border-radius:8px; padding:8px; font-size:13px;">
+            <input type="text" id="crecimientoBEmoji" value="🐱" maxlength="4" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.15); color:#fff; border-radius:8px; padding:8px; font-size:18px; text-align:center;">
+          </div>
+        </div>
+        <div class="slider-row"><div class="menu-label">Cantidad de comida <span class="value" id="crecimientoFoodVal">60</span></div><input type="range" id="crecimientoFood" min="20" max="120" step="5" value="60"></div>
+        <div class="slider-row"><div class="menu-label">Velocidad <span class="value" id="crecimientoSpdVal">4</span></div><input type="range" id="crecimientoSpdSlider" min="1" max="10" step="0.5" value="4"></div>
+        <div class="slider-row"><div class="menu-label">Meta de tamaño <span class="value" id="crecimientoTargetVal">100</span></div><input type="range" id="crecimientoTarget" min="60" max="180" step="5" value="100"></div>
+      </div>
+
+      <div class="slider-row">
+        <div class="menu-label">Volumen <span class="value" id="volumeVal">0.8</span></div>
+        <input type="range" id="volumeSlider" min="0" max="1.5" step="0.05" value="0.8">
+      </div>
+
+      <button id="playBtn">▶ Jugar</button>
+    </div>
+  </div>
+
+  <!-- ---------- GAME ---------- -->
+  <div id="gameScreen" class="hidden">
+    <div id="topbar">
+      <div id="score">Puntos: <span id="scoreVal">0</span></div>
+      <div id="modeStatusRow" class="hidden"></div>
+      <div style="display:flex; gap:6px;">
+        <button id="soundBtn" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: var(--text); font-size: 13px; padding: 6px 10px; border-radius: 20px; cursor: pointer;">🔊</button>
+        <button id="settingsBtn">⚙️ Menú</button>
+      </div>
+    </div>
+    <div id="canvasWrap">
+      <canvas id="cv"></canvas>
+      <div id="overlay">
+        <div id="overlayTitle">✨ ¡Corona lograda! ✨</div>
+        <div id="overlayScore">Puntos: 0</div>
+        <button class="overlay-btn" id="playAgainBtn">Jugar de nuevo</button>
+        <button class="overlay-btn secondary" id="backToMenuBtn">Cambiar tema/ajustes</button>
+      </div>
+      <div id="modeOverlay">
+        <div id="modeOverlayIcon">🏆</div>
+        <div id="modeOverlayTitle">¡Ganó!</div>
+        <button class="overlay-btn" id="modeAgainBtn">Otra vez</button>
+        <button class="overlay-btn secondary" id="modeBackToMenuBtn">Cambiar ajustes</button>
+      </div>
+    </div>
+    <button id="resetBtn">🔄 Vaciar frasco</button>
+  </div>
+
+</div>
+
+<script>
+const { Engine, World, Bodies, Body, Composite, Events, Vector } = Matter;
+
+// ---------- TEMAS ----------
+const THEMES = {
+  gemas: {
+    label: 'Gemas', icon: '💎',
+    items: ['🪨','⚫','🔩','🔴','🟢','🔷','💎','👑'],
+    glow: ['#8a8a8a','#3a3a3a','#9fb8c9','#ff3b52','#2ecf6f','#3fa7ff','#7fe0ff','#ffd447'],
+    finalTitle: '✨ ¡Corona lograda! ✨'
+  },
+  frutas: {
+    label: 'Frutas', icon: '🍇',
+    items: ['🫐','🍒','🍇','🍓','🍊','🍎','🍉','🏆'],
+    glow: ['#5b7fd6','#c23b4a','#8b4fc9','#ff5d7a','#ff9633','#ff5a4d','#5fd66e','#ffd447'],
+    finalTitle: '✨ ¡Trofeo logrado! ✨'
+  },
+  animales: {
+    label: 'Animales', icon: '🐱',
+    items: ['🐜','🐭','🐰','🐱','🐶','🐷','🦁','🐉'],
+    glow: ['#8a7a6a','#b0aaa2','#e8c9c9','#e8a94a','#c99a6a','#f0a8bd','#f0c04a','#ff5a4d'],
+    finalTitle: '🐉 ¡Dragón legendario! 🐉'
+  },
+  paises: {
+    label: 'Países', icon: '🌍',
+    items: ['🇲🇽','🇺🇸','🇪🇸','🇫🇷','🇯🇵','🇧🇷','🇩🇪','🌍'],
+    glow: ['#4caf50','#5b9bd5','#e8c34a','#4a6fdc','#e05a5a','#4ac97a','#ccc','#6fd6ff'],
+    finalTitle: '🌍 ¡Unificación mundial! 🌍'
+  },
+  postres: {
+    label: 'Postres', icon: '🍰',
+    items: ['🍬','🍪','🧁','🍩','🍫','🍰','🎂','🎉'],
+    glow: ['#ff8fc7','#c98a4a','#ff9ec4','#e8a94a','#7a4a2e','#ffd1e0','#ffb347','#ff6ad5'],
+    finalTitle: '🎉 ¡Fiesta de postres! 🎉'
+  },
+  espacio: {
+    label: 'Espacio', icon: '🚀',
+    items: ['☄️','🌑','🪐','🌍','☀️','🌟','🌌','🚀'],
+    glow: ['#ff9a4a','#888888','#d9a441','#4a7fdc','#ffcc33','#fff1a8','#8a5cff','#ff4d4d'],
+    finalTitle: '🚀 ¡Despegue legendario! 🚀'
+  },
+  deportes: {
+    label: 'Deportes', icon: '⚽',
+    items: ['🏓','🏸','⚾','🎾','🏀','⚽','🏈','🏆'],
+    glow: ['#ffffff','#e8e8e8','#e0c9a0','#c9e04a','#e07a2e','#4a4a4a','#8a5a2e','#ffd447'],
+    finalTitle: '🏆 ¡Campeón absoluto! 🏆'
+  },
+  comida: {
+    label: 'Comida', icon: '🍔',
+    items: ['🍟','🌭','🍕','🍔','🌮','🍗','🍖','🎉'],
+    glow: ['#ffd24a','#c98a4a','#ff9e4a','#c96a2e','#4ac97a','#c98a4a','#8a4a2e','#ff6ad5'],
+    finalTitle: '🎉 ¡Festín total! 🎉'
+  },
+  clima: {
+    label: 'Clima', icon: '🌈',
+    items: ['❄️','💧','☁️','🌦️','⛈️','🌪️','🌈','☀️'],
+    glow: ['#a8e0ff','#4a9fdc','#dddddd','#8ab8dc','#5a5a8a','#8a8a8a','#ff8ac9','#ffd447'],
+    finalTitle: '☀️ ¡Sol radiante! ☀️'
+  },
+  custom: {
+    label: 'Personalizado', icon: '✨',
+    items: ['⭐','⭐','⭐','⭐','⭐','⭐','⭐','⭐'],
+    glow: ['#ff6b6b','#ffa06b','#ffd56b','#a0ff6b','#6bffb0','#6bd5ff','#a06bff','#ff6bd5'],
+    finalTitle: '✨ ¡Nivel final personalizado! ✨'
+  }
+};
+
+let currentThemeKey = 'gemas';
+let currentTheme = THEMES[currentThemeKey];
+
+const RADII = [16, 21, 27, 34, 42, 51, 61, 74];
+const MAX_TIER = RADII.length - 1;
+
+let BOUNCE = 0.35;
+let SPAWN_MS = 800;
+let GRAVITY = 0;
+let FRICTION = 0.02;
+let SPAWN_FORCE = 5;
+let SIZE_SCALE = 1;
+
+let currentMode = 'merge'; // 'merge' | 'contagio' | 'crecimiento'
+
+// ---------- SONIDO ----------
+let audioCtx = null;
+let soundOn = true;
+let MASTER_VOLUME = 0.8;
+
+function initAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function playMergeSound(tier) {
+  if (!soundOn || !audioCtx) return;
+  const t = audioCtx.currentTime;
+  const baseFreq = 220;
+  const freq = baseFreq * Math.pow(1.15, tier);
+  const peak = 0.55 * MASTER_VOLUME;
+
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(freq, t);
+  osc.frequency.exponentialRampToValueAtTime(freq * 1.6, t + 0.09);
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(peak, t + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(t);
+  osc.stop(t + 0.32);
+
+  const osc2 = audioCtx.createOscillator();
+  const gain2 = audioCtx.createGain();
+  osc2.type = 'triangle';
+  osc2.frequency.setValueAtTime(freq * 2, t);
+  gain2.gain.setValueAtTime(0.0001, t);
+  gain2.gain.exponentialRampToValueAtTime(peak * 0.5, t + 0.008);
+  gain2.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+  osc2.connect(gain2);
+  gain2.connect(audioCtx.destination);
+  osc2.start(t);
+  osc2.stop(t + 0.2);
+}
+
+function playWinSound() {
+  if (!soundOn || !audioCtx) return;
+  const notes = [523.25, 659.25, 783.99, 1046.5];
+  const peak = 0.6 * MASTER_VOLUME;
+  notes.forEach((freq, i) => {
+    const t = audioCtx.currentTime + i * 0.12;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(peak, t + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + 0.4);
+  });
+}
+
+function playTick(freq) {
+  if (!soundOn || !audioCtx) return;
+  const t = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(freq, t);
+  gain.gain.setValueAtTime(0.18 * MASTER_VOLUME, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(t);
+  osc.stop(t + 0.1);
+}
+
+document.getElementById('soundBtn').addEventListener('click', (e) => {
+  soundOn = !soundOn;
+  e.target.textContent = soundOn ? '🔊' : '🔇';
+});
+
+const volumeSlider = document.getElementById('volumeSlider');
+const volumeVal = document.getElementById('volumeVal');
+volumeSlider.addEventListener('input', () => {
+  MASTER_VOLUME = parseFloat(volumeSlider.value);
+  volumeVal.textContent = MASTER_VOLUME.toFixed(2);
+});
+
+// ---------- MODE TABS ----------
+const mergeSettingsEl = document.getElementById('mergeSettings');
+const contagioSettingsEl = document.getElementById('contagioSettings');
+const crecimientoSettingsEl = document.getElementById('crecimientoSettings');
+const playBtnEl = document.getElementById('playBtn');
+
+const ALL_SETTINGS_PANELS = {
+  merge: mergeSettingsEl, contagio: contagioSettingsEl, crecimiento: crecimientoSettingsEl
+};
+const PLAY_LABELS = {
+  merge: '▶ Jugar', contagio: '🦠 Iniciar contagio', crecimiento: '🌱 Comenzar carrera'
+};
+
+document.querySelectorAll('.mode-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.mode-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentMode = btn.dataset.mode;
+    Object.values(ALL_SETTINGS_PANELS).forEach(el => el.classList.add('hidden'));
+    ALL_SETTINGS_PANELS[currentMode].classList.remove('hidden');
+    playBtnEl.textContent = PLAY_LABELS[currentMode];
+  });
+});
+
+// ---------- MERGE MENU WIRING ----------
+const themeGrid = document.getElementById('themeGrid');
+const customThemeEditor = document.getElementById('customThemeEditor');
+const customEmojiGrid = document.getElementById('customEmojiGrid');
+const customFinalTitleInput = document.getElementById('customFinalTitle');
+
+for (let i = 0; i < 8; i++) {
+  const wrap = document.createElement('div');
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.maxLength = 4;
+  input.value = THEMES.custom.items[i];
+  input.dataset.slot = i;
+  input.addEventListener('input', () => {
+    THEMES.custom.items[i] = input.value || '⭐';
+  });
+  const label = document.createElement('div');
+  label.className = 'slot-label';
+  label.textContent = 'Nivel ' + (i + 1);
+  wrap.appendChild(input);
+  wrap.appendChild(label);
+  customEmojiGrid.appendChild(wrap);
+}
+customFinalTitleInput.value = THEMES.custom.finalTitle;
+customFinalTitleInput.addEventListener('input', () => {
+  THEMES.custom.finalTitle = customFinalTitleInput.value || '✨ ¡Nivel final personalizado! ✨';
+});
+
+Object.keys(THEMES).forEach(key => {
+  const t = THEMES[key];
+  const card = document.createElement('div');
+  card.className = 'theme-card' + (key === currentThemeKey ? ' active' : '');
+  card.dataset.theme = key;
+  card.innerHTML = `<div class="icons">${t.icon}</div><div>${t.label}</div>`;
+  card.addEventListener('click', () => {
+    document.querySelectorAll('#themeGrid .theme-card').forEach(c => c.classList.remove('active'));
+    card.classList.add('active');
+    currentThemeKey = key;
+    currentTheme = THEMES[key];
+    customThemeEditor.classList.toggle('show', key === 'custom');
+  });
+  themeGrid.appendChild(card);
+});
+
+const gravitySlider = document.getElementById('gravitySlider');
+const gravityVal = document.getElementById('gravityVal');
+function describeGravity(g) {
+  if (g <= 0.05) return g.toFixed(2) + ' (ingravidez)';
+  if (g <= 0.3) return g.toFixed(2) + ' (muy lunar)';
+  if (g <= 0.6) return g.toFixed(2) + ' (lunar)';
+  if (g <= 1.1) return g.toFixed(2) + ' (terrestre)';
+  if (g <= 1.8) return g.toFixed(2) + ' (pesada)';
+  return g.toFixed(2) + ' (muy pesada)';
+}
+gravitySlider.addEventListener('input', () => {
+  GRAVITY = parseFloat(gravitySlider.value);
+  gravityVal.textContent = describeGravity(GRAVITY);
+  if (mergeEngine) mergeEngine.gravity.y = GRAVITY;
+});
+
+const forceSlider = document.getElementById('forceSlider');
+const forceVal = document.getElementById('forceVal');
+forceSlider.addEventListener('input', () => {
+  SPAWN_FORCE = parseFloat(forceSlider.value);
+  forceVal.textContent = SPAWN_FORCE.toFixed(1);
+});
+
+const sizeSlider = document.getElementById('sizeSlider');
+const sizeVal = document.getElementById('sizeVal');
+sizeSlider.addEventListener('input', () => {
+  SIZE_SCALE = parseFloat(sizeSlider.value);
+  sizeVal.textContent = SIZE_SCALE.toFixed(2) + 'x';
+});
+
+const bounceSlider = document.getElementById('bounceSlider');
+const bounceVal = document.getElementById('bounceVal');
+bounceSlider.addEventListener('input', () => {
+  BOUNCE = parseFloat(bounceSlider.value);
+  let tag = '';
+  if (BOUNCE >= 1.2) tag = ' (súper elástico)';
+  else if (BOUNCE >= 0.8) tag = ' (muy rebotón)';
+  bounceVal.textContent = BOUNCE.toFixed(2) + tag;
+});
+
+const frictionSlider = document.getElementById('frictionSlider');
+const frictionVal = document.getElementById('frictionVal');
+function describeFriction(f) {
+  if (f <= 0.03) return f.toFixed(2) + ' (resbaloso)';
+  if (f <= 0.2) return f.toFixed(2) + ' (normal)';
+  if (f <= 0.4) return f.toFixed(2) + ' (pegajoso)';
+  return f.toFixed(2) + ' (muy pegajoso)';
+}
+frictionSlider.addEventListener('input', () => {
+  FRICTION = parseFloat(frictionSlider.value);
+  frictionVal.textContent = describeFriction(FRICTION);
+});
+
+const speedSlider = document.getElementById('speedSlider');
+const speedVal = document.getElementById('speedVal');
+speedSlider.addEventListener('input', () => {
+  SPAWN_MS = parseInt(speedSlider.value, 10);
+  speedVal.textContent = (SPAWN_MS / 1000).toFixed(1) + 's';
+});
+
+function wireSlider(sliderId, valId, formatFn) {
+  const s = document.getElementById(sliderId);
+  const v = document.getElementById(valId);
+  s.addEventListener('input', () => { v.textContent = formatFn(parseFloat(s.value)); });
+}
+wireSlider('contagioCount', 'contagioCountVal', n => n.toFixed(0));
+wireSlider('contagioStrength', 'contagioStrengthVal', n => n.toFixed(0) + '%');
+wireSlider('contagioSpdSlider', 'contagioSpdVal', n => n.toFixed(1));
+wireSlider('crecimientoFood', 'crecimientoFoodVal', n => n.toFixed(0));
+wireSlider('crecimientoSpdSlider', 'crecimientoSpdVal', n => n.toFixed(1));
+wireSlider('crecimientoTarget', 'crecimientoTargetVal', n => n.toFixed(0));
+
+// ---------- SCREEN NAVIGATION ----------
+const menuScreen = document.getElementById('menuScreen');
+const gameScreen = document.getElementById('gameScreen');
+const scoreWrapEl = document.getElementById('score');
+const modeStatusRowEl = document.getElementById('modeStatusRow');
+const resetBtnEl = document.getElementById('resetBtn');
+
+document.getElementById('playBtn').addEventListener('click', () => {
+  initAudio();
+  menuScreen.classList.add('hidden');
+  gameScreen.classList.remove('hidden');
+
+  document.getElementById('overlay').style.display = 'none';
+  document.getElementById('modeOverlay').style.display = 'none';
+  document.getElementById('overlay').classList.remove('show');
+  document.getElementById('modeOverlay').classList.remove('show');
+  scoreWrapEl.style.display = 'none';
+  modeStatusRowEl.classList.add('hidden');
+
+  if (currentMode === 'merge') {
+    scoreWrapEl.style.display = '';
+    resetBtnEl.textContent = '🔄 Vaciar frasco';
+    document.getElementById('overlay').style.display = '';
+
+    if (!mergeEngineStarted) { initMergeGame(); mergeEngineStarted = true; }
+    else {
+      mergeEngine.gravity.y = GRAVITY;
+      Composite.allBodies(mergeWorld).filter(b => b.label === 'wall').forEach(w => {
+        w.friction = FRICTION;
+        w.restitution = BOUNCE;
+      });
+    }
+    resetMergeGame();
+  } else if (currentMode === 'contagio') {
+    modeStatusRowEl.classList.remove('hidden');
+    resetBtnEl.textContent = '🔄 Reiniciar contagio';
+    document.getElementById('modeOverlay').style.display = '';
+    startContagio();
+  } else if (currentMode === 'crecimiento') {
+    modeStatusRowEl.classList.remove('hidden');
+    resetBtnEl.textContent = '🔄 Reiniciar carrera';
+    document.getElementById('modeOverlay').style.display = '';
+    startCrecimiento();
+  }
+});
+
+document.getElementById('settingsBtn').addEventListener('click', () => {
+  stopSpawning();
+  stopContagio();
+  stopCrecimiento();
+  gameScreen.classList.add('hidden');
+  menuScreen.classList.remove('hidden');
+});
+
+document.getElementById('backToMenuBtn').addEventListener('click', () => {
+  gameScreen.classList.add('hidden');
+  menuScreen.classList.remove('hidden');
+});
+document.getElementById('modeBackToMenuBtn').addEventListener('click', () => {
+  stopContagio(); stopCrecimiento();
+  gameScreen.classList.add('hidden');
+  menuScreen.classList.remove('hidden');
+});
+document.getElementById('modeAgainBtn').addEventListener('click', () => {
+  if (currentMode === 'contagio') startContagio();
+  else if (currentMode === 'crecimiento') startCrecimiento();
+});
+
+// ---------- CANVAS ----------
+const canvas = document.getElementById('cv');
+const ctx = canvas.getContext('2d');
+
+const W = Math.min(420, window.innerWidth - 20);
+const H = Math.min(680, window.innerHeight - 200);
+canvas.width = W;
+canvas.height = H;
+
+const cx = W / 2;
+const bodyR = Math.min(W, H) * 0.46;
+const cy = H / 2;
+
+// =========================================================
+// ============ MODO FUSIÓN (frasco hipnótico) ==============
+// =========================================================
+let mergeEngine, mergeWorld, mergeEngineStarted = false;
+
+function pointOnCircle(theta) {
+  return { x: cx + bodyR * Math.sin(theta), y: cy - bodyR * Math.cos(theta) };
+}
+
+function buildContainer() {
+  const walls = [];
+  const segments = 64;
+  const step = (Math.PI * 2) / segments;
+  for (let i = 0; i < segments; i++) {
+    const p1 = pointOnCircle(i * step);
+    const p2 = pointOnCircle((i + 1) * step);
+    const mid = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+    const len = Vector.magnitude(Vector.sub(p2, p1));
+    const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+    walls.push(Bodies.rectangle(mid.x, mid.y, len + 4, 14, {
+      isStatic: true, angle, friction: FRICTION, frictionStatic: FRICTION, restitution: BOUNCE,
+      render: { visible: false }, label: 'wall'
+    }));
+  }
+  World.add(mergeWorld, walls);
+}
+
+let score = 0;
+const scoreEl = document.getElementById('scoreVal');
+const overlayScoreEl = document.getElementById('overlayScore');
+function addScore(n) { score += n; scoreEl.textContent = score; }
+
+let spawnIntervalId = null;
+let mergeGameOver = false;
+
+function makeBody(tier, x, y) {
+  const r = RADII[tier] * SIZE_SCALE;
+  const body = Bodies.circle(x, y, r, {
+    restitution: BOUNCE,
+    friction: FRICTION,
+    frictionStatic: FRICTION * 0.5,
+    frictionAir: 0.0002,
+    density: 0.0018,
+    label: 'ball'
+  });
+  body.tier = tier;
+  body.r = r;
+  body.mergeLock = false;
+  return body;
+}
+
+function spawnPiece() {
+  if (mergeGameOver) return;
+  const body = makeBody(0, cx + (Math.random() - 0.5) * 8, cy - bodyR * 0.15);
+  const vx = (Math.random() - 0.5) * 2 * SPAWN_FORCE;
+  const vy = -(Math.random() * 0.4 * SPAWN_FORCE);
+  Body.setVelocity(body, { x: vx, y: vy });
+  Body.setAngularVelocity(body, (Math.random() - 0.5) * 0.25);
+  World.add(mergeWorld, body);
+}
+
+function startSpawning() {
+  stopSpawning();
+  spawnPiece();
+  spawnIntervalId = setInterval(spawnPiece, SPAWN_MS);
+}
+function stopSpawning() {
+  if (spawnIntervalId) { clearInterval(spawnIntervalId); spawnIntervalId = null; }
+}
+
+canvas.addEventListener('pointerdown', () => {
+  if (currentMode === 'merge' && !mergeGameOver) spawnPiece();
+});
+
+const overlayEl = document.getElementById('overlay');
+const overlayTitleEl = document.getElementById('overlayTitle');
+let bursts = [];
+
+function endGame() {
+  mergeGameOver = true;
+  stopSpawning();
+  overlayTitleEl.textContent = currentTheme.finalTitle;
+  overlayScoreEl.textContent = 'Puntos: ' + score;
+  overlayEl.classList.add('show');
+}
+
+function spawnMergeBurst(x, y, tier) {
+  const color = currentTheme.glow[tier] || '#ffffff';
+  for (let i = 0; i < 10; i++) {
+    const angle = (Math.PI * 2 * i) / 10;
+    bursts.push({
+      x, y, color,
+      vx: Math.cos(angle) * (1 + Math.random() * 2),
+      vy: Math.sin(angle) * (1 + Math.random() * 2),
+      life: 1
+    });
+  }
+}
+
+function drawContainer() {
+  ctx.save();
+  ctx.strokeStyle = 'rgba(160, 220, 255, 0.55)';
+  ctx.lineWidth = 3;
+  ctx.shadowColor = 'rgba(120,200,255,0.5)';
+  ctx.shadowBlur = 10;
+  ctx.beginPath();
+  ctx.arc(cx, cy, bodyR, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawMergeBackground() {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, bodyR - 2, 0, Math.PI * 2);
+  ctx.clip();
+  const bgGrad = ctx.createLinearGradient(0, cy - bodyR, 0, cy + bodyR);
+  bgGrad.addColorStop(0, 'rgba(255,255,255,0.02)');
+  bgGrad.addColorStop(1, 'rgba(80,255,180,0.06)');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+}
+
+function drawEmojiBall(x, y, r, angle, emoji, glowColor) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.shadowColor = glowColor;
+  ctx.shadowBlur = 18;
+  const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+  grad.addColorStop(0, 'rgba(255,255,255,0.25)');
+  grad.addColorStop(1, 'rgba(255,255,255,0.02)');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.font = `${r * 1.5}px serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(emoji, 0, r * 0.05);
+  ctx.restore();
+}
+
+function drawBall(body) {
+  const emoji = currentTheme.items[body.tier];
+  const glowColor = currentTheme.glow[body.tier] || '#ffffff';
+  drawEmojiBall(body.position.x, body.position.y, body.r, body.angle, emoji, glowColor);
+}
+
+function drawBursts(dt) {
+  for (let i = bursts.length - 1; i >= 0; i--) {
+    const p = bursts[i];
+    p.x += p.vx; p.y += p.vy; p.life -= dt * 1.6;
+    if (p.life <= 0) { bursts.splice(i, 1); continue; }
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.color;
+    ctx.shadowColor = p.color;
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function updateAndDrawMerge(dt) {
+  Engine.update(mergeEngine, dt * 1000);
+  ctx.clearRect(0, 0, W, H);
+  drawMergeBackground();
+  drawContainer();
+  const bodies = Composite.allBodies(mergeWorld).filter(b => b.label === 'ball');
+  for (const b of bodies) drawBall(b);
+  drawBursts(dt);
+}
+
+function initMergeGame() {
+  mergeEngine = Engine.create();
+  mergeEngine.gravity.y = GRAVITY;
+  mergeEngine.enableSleeping = false;
+  mergeEngine.positionIterations = 10;
+  mergeEngine.velocityIterations = 8;
+  mergeWorld = mergeEngine.world;
+  buildContainer();
+
+  Events.on(mergeEngine, 'collisionStart', (event) => {
+    for (const pair of event.pairs) {
+      const a = pair.bodyA, b = pair.bodyB;
+      if (a.label !== 'ball' || b.label !== 'ball') continue;
+      if (a.mergeLock || b.mergeLock) continue;
+      if (a.tier !== b.tier) continue;
+      if (a.tier >= MAX_TIER) continue;
+      a.mergeLock = true;
+      b.mergeLock = true;
+      const midX = (a.position.x + b.position.x) / 2;
+      const midY = (a.position.y + b.position.y) / 2;
+      const newTier = a.tier + 1;
+      World.remove(mergeWorld, a);
+      World.remove(mergeWorld, b);
+      const merged = makeBody(newTier, midX, midY);
+      World.add(mergeWorld, merged);
+      addScore((newTier + 1) * 5);
+      spawnMergeBurst(midX, midY, newTier);
+      playMergeSound(newTier);
+      if (newTier === MAX_TIER) { endGame(); playWinSound(); }
+    }
+  });
+}
+
+function resetMergeGame() {
+  const bodies = Composite.allBodies(mergeWorld).filter(b => b.label === 'ball');
+  World.remove(mergeWorld, bodies);
+  bursts = [];
+  score = 0;
+  scoreEl.textContent = 0;
+  mergeGameOver = false;
+  overlayEl.classList.remove('show');
+  startSpawning();
+}
+
+document.getElementById('playAgainBtn').addEventListener('click', resetMergeGame);
+
+// =========================================================
+// ============ MODOS "QUIÉN GANA" (compartido) ==============
+// =========================================================
+function showModeOverlay(icon, title) {
+  document.getElementById('modeOverlayIcon').textContent = icon;
+  document.getElementById('modeOverlayTitle').textContent = title;
+  document.getElementById('modeOverlay').classList.add('show');
+  playWinSound();
+}
+
+function drawArenaBackground() {
+  const margin = 16;
+  ctx.fillStyle = 'rgba(255,255,255,0.02)'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(160,220,255,0.35)'; ctx.lineWidth = 3;
+  ctx.strokeRect(margin, margin, W - margin * 2, H - margin * 2);
+}
+
+function drawSplitBar(pctA, colorA, colorB, emojiA, emojiB) {
+  const barY = 30, barH = 14, margin = 16;
+  const barW = W - margin * 2;
+  ctx.save();
+  ctx.fillStyle = colorB;
+  ctx.fillRect(margin, barY, barW, barH);
+  ctx.fillStyle = colorA;
+  ctx.fillRect(margin, barY, barW * (pctA / 100), barH);
+  ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(margin, barY, barW, barH);
+  ctx.font = '14px serif';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#fff';
+  ctx.fillText(emojiA, margin + 2, barY + barH / 2);
+  ctx.textAlign = 'right';
+  ctx.fillText(emojiB, margin + barW - 2, barY + barH / 2);
+  ctx.restore();
+}
+
+// =========================================================
+// =================== MODO CONTAGIO ==========================
+// =========================================================
+let contagioEngine = null, contagioWorld = null, contagioActive = false;
+let contagioBalls = [];
+let CONTAGIO_SPEED = 4;
+
+function startContagio() {
+  contagioEngine = Engine.create();
+  contagioEngine.gravity.y = 0;
+  contagioEngine.enableSleeping = false;
+  contagioEngine.positionIterations = 8;
+  contagioEngine.velocityIterations = 6;
+  contagioWorld = contagioEngine.world;
+
+  const margin = 16;
+  const wallOpts = { isStatic: true, restitution: 1, friction: 0, frictionStatic: 0, render: { visible: false }, label: 'contagiowall' };
+  World.add(contagioWorld, [
+    Bodies.rectangle(W / 2, margin - 6, W, 12, wallOpts),
+    Bodies.rectangle(W / 2, H - margin + 6, W, 12, wallOpts),
+    Bodies.rectangle(margin - 6, H / 2, 12, H, wallOpts),
+    Bodies.rectangle(W - margin + 6, H / 2, 12, H, wallOpts)
+  ]);
+
+  const count = parseInt(document.getElementById('contagioCount').value, 10);
+  const strengthA = parseFloat(document.getElementById('contagioStrength').value) / 100;
+  CONTAGIO_SPEED = parseFloat(document.getElementById('contagioSpdSlider').value);
+
+  contagioBalls = [];
+  const r = 12;
+  const margin2 = 30;
+  for (let i = 0; i < count; i++) {
+    const team = i % 2 === 0 ? 'A' : 'B';
+    const x = margin2 + Math.random() * (W - margin2 * 2);
+    const y = margin2 + Math.random() * (H - margin2 * 2);
+    const body = Bodies.circle(x, y, r, { restitution: 1, friction: 0, frictionStatic: 0, frictionAir: 0, density: 0.0015, label: 'contagioball' });
+    const ang = Math.random() * Math.PI * 2;
+    Body.setVelocity(body, { x: Math.cos(ang) * CONTAGIO_SPEED, y: Math.sin(ang) * CONTAGIO_SPEED });
+    World.add(contagioWorld, body);
+    contagioBalls.push({ team, body, r, immune: 0 });
+  }
+  contagioActive = true;
+  updateContagioStatus();
+
+  Events.on(contagioEngine, 'collisionStart', (event) => {
+    for (const pair of event.pairs) {
+      const a = pair.bodyA, b = pair.bodyB;
+      if (a.label !== 'contagioball' || b.label !== 'contagioball') continue;
+      const bA = contagioBalls.find(x => x.body === a);
+      const bB = contagioBalls.find(x => x.body === b);
+      if (!bA || !bB || bA.team === bB.team) continue;
+      if (bA.immune > 0 || bB.immune > 0) continue;
+      const aWins = Math.random() < strengthA;
+      const refA = bA.team === 'A' ? bA : bB;
+      const refB = bA.team === 'A' ? bB : bA;
+      if (aWins) { refB.team = 'A'; refB.immune = 0.35; }
+      else { refA.team = 'B'; refA.immune = 0.35; }
+      playTick(aWins ? 520 : 340);
+      updateContagioStatus();
+      checkContagioEnd();
+    }
+  });
+}
+function stopContagio() { contagioActive = false; }
+
+function checkContagioEnd() {
+  const countA = contagioBalls.filter(b => b.team === 'A').length;
+  const countB = contagioBalls.length - countA;
+  if (countA === 0 || countB === 0) {
+    contagioActive = false;
+    const label = countA === 0 ? document.getElementById('contagioBName').value : document.getElementById('contagioAName').value;
+    const emoji = countA === 0 ? document.getElementById('contagioBEmoji').value : document.getElementById('contagioAEmoji').value;
+    showModeOverlay(emoji, `¡${label} domina todo el frasco!`);
+  }
+}
+
+function updateContagioStatus() {
+  const countA = contagioBalls.filter(b => b.team === 'A').length;
+  const total = contagioBalls.length;
+  const pctA = total ? Math.round(countA / total * 100) : 0;
+  const emojiA = document.getElementById('contagioAEmoji').value || '🔴';
+  const emojiB = document.getElementById('contagioBEmoji').value || '🔵';
+  modeStatusRowEl.textContent = `${emojiA} ${pctA}%   ${100 - pctA}% ${emojiB}`;
+}
+
+function maintainContagioSpeed(dt) {
+  for (const b of contagioBalls) {
+    if (b.immune > 0) b.immune -= dt;
+    const v = b.body.velocity;
+    const speed = Math.sqrt(v.x * v.x + v.y * v.y);
+    if (speed < 0.05) { const ang = Math.random() * Math.PI * 2; Body.setVelocity(b.body, { x: Math.cos(ang) * CONTAGIO_SPEED, y: Math.sin(ang) * CONTAGIO_SPEED }); }
+    else if (Math.abs(speed - CONTAGIO_SPEED) > 0.01) { const scale = CONTAGIO_SPEED / speed; Body.setVelocity(b.body, { x: v.x * scale, y: v.y * scale }); }
+  }
+}
+
+function drawContagioBall(b) {
+  const emojiA = document.getElementById('contagioAEmoji').value || '🔴';
+  const emojiB = document.getElementById('contagioBEmoji').value || '🔵';
+  const color = b.team === 'A' ? '#ff8a70' : '#5aff8c';
+  const emoji = b.team === 'A' ? emojiA : emojiB;
+  const { x, y } = b.body.position;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.shadowColor = color; ctx.shadowBlur = b.immune > 0 ? 16 : 6;
+  ctx.fillStyle = color + 'aa';
+  ctx.beginPath(); ctx.arc(0, 0, b.r, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.font = `${b.r * 1.4}px serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(emoji, 0, 0);
+  ctx.restore();
+}
+
+function updateAndDrawContagio(dt) {
+  if (contagioActive) {
+    Engine.update(contagioEngine, dt * 1000);
+    maintainContagioSpeed(dt);
+  }
+  ctx.clearRect(0, 0, W, H);
+  drawArenaBackground();
+  const countA = contagioBalls.filter(b => b.team === 'A').length;
+  const pctA = contagioBalls.length ? Math.round(countA / contagioBalls.length * 100) : 50;
+  drawSplitBar(pctA, '#ff8a70', '#5aff8c',
+    document.getElementById('contagioAEmoji').value || '🔴',
+    document.getElementById('contagioBEmoji').value || '🔵');
+  for (const b of contagioBalls) drawContagioBall(b);
+}
+
+// =========================================================
+// ================== MODO CRECIMIENTO ========================
+// =========================================================
+let crecimientoEngine = null, crecimientoWorld = null, crecimientoActive = false;
+let crecimientoHunters = [], crecimientoFoods = [];
+let CRECIMIENTO_SPEED = 4, CRECIMIENTO_TARGET = 100;
+
+function startCrecimiento() {
+  crecimientoEngine = Engine.create();
+  crecimientoEngine.gravity.y = 0;
+  crecimientoEngine.enableSleeping = false;
+  crecimientoEngine.positionIterations = 8;
+  crecimientoEngine.velocityIterations = 6;
+  crecimientoWorld = crecimientoEngine.world;
+
+  const margin = 16;
+  const wallOpts = { isStatic: true, restitution: 1, friction: 0, frictionStatic: 0, render: { visible: false }, label: 'crecimientowall' };
+  World.add(crecimientoWorld, [
+    Bodies.rectangle(W / 2, margin - 6, W, 12, wallOpts),
+    Bodies.rectangle(W / 2, H - margin + 6, W, 12, wallOpts),
+    Bodies.rectangle(margin - 6, H / 2, 12, H, wallOpts),
+    Bodies.rectangle(W - margin + 6, H / 2, 12, H, wallOpts)
+  ]);
+
+  const foodCount = parseInt(document.getElementById('crecimientoFood').value, 10);
+  CRECIMIENTO_SPEED = parseFloat(document.getElementById('crecimientoSpdSlider').value);
+  CRECIMIENTO_TARGET = parseFloat(document.getElementById('crecimientoTarget').value);
+
+  const baseR = 18;
+  crecimientoHunters = [];
+  const margin2 = 50;
+  const specs = [
+    ['A', document.getElementById('crecimientoAName').value || 'Comp 1', document.getElementById('crecimientoAEmoji').value || '🔴', '#ff8a70', margin2, margin2],
+    ['B', document.getElementById('crecimientoBName').value || 'Comp 2', document.getElementById('crecimientoBEmoji').value || '🔵', '#5aff8c', W - margin2, H - margin2]
+  ];
+  specs.forEach(([team, name, emoji, color, x, y]) => {
+    const body = Bodies.circle(x, y, baseR, { restitution: 1, friction: 0, frictionStatic: 0, frictionAir: 0, density: 0.0018, label: 'hunter' });
+    const ang = Math.random() * Math.PI * 2;
+    Body.setVelocity(body, { x: Math.cos(ang) * CRECIMIENTO_SPEED, y: Math.sin(ang) * CRECIMIENTO_SPEED });
+    World.add(crecimientoWorld, body);
+    crecimientoHunters.push({ team, name, emoji, color, body, r: baseR, baseR, won: false });
+  });
+
+  crecimientoFoods = [];
+  for (let i = 0; i < foodCount; i++) {
+    const x = 40 + Math.random() * (W - 80);
+    const y = 40 + Math.random() * (H - 80);
+    const body = Bodies.circle(x, y, 5, { isStatic: true, restitution: 1, friction: 0, frictionStatic: 0, label: 'food' });
+    World.add(crecimientoWorld, body);
+    crecimientoFoods.push({ body });
+  }
+
+  crecimientoActive = true;
+  updateCrecimientoStatus();
+
+  Events.on(crecimientoEngine, 'collisionStart', (event) => {
+    for (const pair of event.pairs) {
+      const a = pair.bodyA, b = pair.bodyB;
+      let hunterBody = null, foodBody = null;
+      if (a.label === 'hunter' && b.label === 'food') { hunterBody = a; foodBody = b; }
+      else if (b.label === 'hunter' && a.label === 'food') { hunterBody = b; foodBody = a; }
+      else continue;
+      const hunter = crecimientoHunters.find(h => h.body === hunterBody);
+      const foodIdx = crecimientoFoods.findIndex(f => f.body === foodBody);
+      if (!hunter || foodIdx < 0 || hunter.won) continue;
+      World.remove(crecimientoWorld, foodBody);
+      crecimientoFoods.splice(foodIdx, 1);
+      const newR = Math.min(CRECIMIENTO_TARGET, hunter.r + 2.2);
+      const scale = newR / hunter.r;
+      Body.scale(hunter.body, scale, scale);
+      hunter.r = newR;
+      playTick(300 + hunter.r * 3);
+      updateCrecimientoStatus();
+      checkCrecimientoEnd();
+    }
+  });
+}
+function stopCrecimiento() { crecimientoActive = false; }
+
+function checkCrecimientoEnd() {
+  const winner = crecimientoHunters.find(h => h.r >= CRECIMIENTO_TARGET);
+  if (winner && !winner.won) {
+    winner.won = true;
+    crecimientoActive = false;
+    showModeOverlay(winner.emoji, `¡${winner.name} alcanzó el tamaño máximo!`);
+    return;
+  }
+  if (crecimientoFoods.length === 0) {
+    crecimientoActive = false;
+    const bigger = crecimientoHunters[0].r >= crecimientoHunters[1].r ? crecimientoHunters[0] : crecimientoHunters[1];
+    showModeOverlay(bigger.emoji, `¡${bigger.name} gana por tamaño!`);
+  }
+}
+
+function updateCrecimientoStatus() {
+  const [h1, h2] = crecimientoHunters;
+  if (!h1 || !h2) return;
+  const p1 = Math.round(Math.min(100, (h1.r / CRECIMIENTO_TARGET) * 100));
+  const p2 = Math.round(Math.min(100, (h2.r / CRECIMIENTO_TARGET) * 100));
+  modeStatusRowEl.textContent = `${h1.emoji} ${p1}%   ${p2}% ${h2.emoji}`;
+}
+
+function maintainCrecimientoSpeed() {
+  for (const h of crecimientoHunters) {
+    if (h.won) continue;
+    const v = h.body.velocity;
+    const speed = Math.sqrt(v.x * v.x + v.y * v.y);
+    if (speed < 0.05) { const ang = Math.random() * Math.PI * 2; Body.setVelocity(h.body, { x: Math.cos(ang) * CRECIMIENTO_SPEED, y: Math.sin(ang) * CRECIMIENTO_SPEED }); }
+    else if (Math.abs(speed - CRECIMIENTO_SPEED) > 0.01) { const scale = CRECIMIENTO_SPEED / speed; Body.setVelocity(h.body, { x: v.x * scale, y: v.y * scale }); }
+  }
+}
+
+function drawFood(f) {
+  const { x, y } = f.body.position;
+  ctx.save();
+  ctx.fillStyle = '#ffd447';
+  ctx.shadowColor = '#ffd447'; ctx.shadowBlur = 6;
+  ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawHunter(h) {
+  const { x, y } = h.body.position;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.shadowColor = h.color; ctx.shadowBlur = 16;
+  const grad = ctx.createRadialGradient(-h.r * 0.3, -h.r * 0.3, h.r * 0.1, 0, 0, h.r);
+  grad.addColorStop(0, 'rgba(255,255,255,0.3)');
+  grad.addColorStop(1, h.color + '55');
+  ctx.fillStyle = grad;
+  ctx.beginPath(); ctx.arc(0, 0, h.r, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = h.color; ctx.lineWidth = 3; ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.font = `${h.r}px serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(h.emoji, 0, 0);
+  ctx.restore();
+}
+
+function updateAndDrawCrecimiento(dt) {
+  if (crecimientoActive) {
+    Engine.update(crecimientoEngine, dt * 1000);
+    maintainCrecimientoSpeed();
+  }
+  ctx.clearRect(0, 0, W, H);
+  drawArenaBackground();
+  const [h1, h2] = crecimientoHunters;
+  if (h1 && h2) {
+    const p1 = Math.round(Math.min(100, (h1.r / CRECIMIENTO_TARGET) * 100));
+    drawSplitBar(p1, '#ff8a70', '#5aff8c', h1.emoji, h2.emoji);
+  }
+  for (const f of crecimientoFoods) drawFood(f);
+  for (const h of crecimientoHunters) drawHunter(h);
+}
+
+// =========================================================
+// ================== LOOP PRINCIPAL =========================
+// =========================================================
+let lastTime = performance.now();
+function mainLoop(now) {
+  const dt = Math.min(0.032, (now - lastTime) / 1000);
+  lastTime = now;
+
+  if (!gameScreen.classList.contains('hidden')) {
+    if (currentMode === 'merge' && mergeEngineStarted) {
+      updateAndDrawMerge(dt);
+    } else if (currentMode === 'contagio' && contagioWorld) {
+      updateAndDrawContagio(dt);
+    } else if (currentMode === 'crecimiento' && crecimientoWorld) {
+      updateAndDrawCrecimiento(dt);
+    }
+  }
+
+  requestAnimationFrame(mainLoop);
+}
+requestAnimationFrame(mainLoop);
+
+// ---------- RESET BUTTON (contextual) ----------
+resetBtnEl.addEventListener('click', () => {
+  if (currentMode === 'merge') resetMergeGame();
+  else if (currentMode === 'contagio') startContagio();
+  else if (currentMode === 'crecimiento') startCrecimiento();
+});
+
+// ---------- PWA: registrar service worker ----------
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
